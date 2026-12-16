@@ -41,6 +41,8 @@ Terraform modules we use for the usual AWS stuff. Each folder under `modules/` i
 | [ecs-task-roles](modules/ecs-task-roles) | Execution and task IAM roles for an ECS task, with secrets access. Used by ecs-fargate |
 | [ecs-autoscaling](modules/ecs-autoscaling) | Target tracking autoscaling (CPU and memory) for an ECS service. Used by ecs-fargate |
 | [vpc-flow-logs](modules/vpc-flow-logs) | VPC flow logs to CloudWatch Logs with the IAM role. Used by vpc |
+| [vpc-endpoints](modules/vpc-endpoints) | Interface and gateway VPC endpoints with endpoint policies |
+| [api-gateway-http](modules/api-gateway-http) | API Gateway v2 HTTP API with integrations, routes, and a deployable stage |
 
 Needs Terraform >= 1.5 and AWS provider >= 5.81 (works on 6.x).
 
