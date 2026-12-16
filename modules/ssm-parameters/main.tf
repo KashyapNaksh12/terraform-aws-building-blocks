@@ -5,7 +5,7 @@ resource "aws_ssm_parameter" "this" {
   description = each.value.description
   type        = each.value.type
   value       = each.value.value
-  key_id      = each.value.type == "SecureString" ? coalesce(each.value.key_id, var.default_kms_key_id) : null
+  key_id      = each.value.type == "SecureString" ? (each.value.key_id != null ? each.value.key_id : var.default_kms_key_id) : null
   tier        = each.value.tier
   overwrite   = each.value.overwrite
   data_type   = each.value.data_type

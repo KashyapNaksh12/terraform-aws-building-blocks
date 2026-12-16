@@ -88,10 +88,12 @@ Heads up, this costs money (NAT gateway, RDS, ALB). Destroy it when you're done.
 
 ```bash
 terraform fmt -recursive
+terraform -chdir=modules/ssm-parameters init -backend=false
+terraform -chdir=modules/ssm-parameters test
 pre-commit install
 ```
 
-CI runs fmt, validate, tflint and a trivy scan on every PR.
+CI discovers and validates every module and example, runs plan-only mocked-provider Terraform tests where present, checks formatting and TFLint, and scans the repository with Trivy. Terraform tests need Terraform 1.7 or newer; reusable modules remain compatible with Terraform >= 1.5. Trivy findings are reported without blocking merges until the existing findings are triaged.
 
 To release, tag it and push the tag:
 

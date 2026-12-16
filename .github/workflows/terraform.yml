@@ -1,68 +1,63 @@
+---
 name: terraform
 
-on:
+'on':
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  discover:
+    name: discover Terraform directories
+    runs-on: ubuntu-latest
+    outputs:
+      dirs: ${{ steps.directories.outputs.dirs }}
+      test_dirs: ${{ steps.directories.outputs.test_dirs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - id: directories
+        name: find modules, examples, and test suites
+        run: |
+          dirs=$(
+            find modules examples -mindepth 2 -maxdepth 2 -type f \
+              -name '*.tf' -printf '%h\n' | sort -u | \
+              jq -R -s -c 'split("\n")[:-1]'
+          )
+          test_dirs=$(
+            find modules -mindepth 3 -maxdepth 3 -type f \
+              -name '*.tftest.hcl' -printf '%h\n' | sort -u | \
+              jq -R -s -c 'split("\n")[:-1]'
+          )
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+          echo "test_dirs=$test_dirs" >> "$GITHUB_OUTPUT"
+
   fmt:
     name: fmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
       - run: terraform fmt -check -recursive -diff
 
   validate:
     name: validate (${{ matrix.dir }})
+    needs: discover
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        dir:
-          - modules/vpc
-          - modules/security-group
-          - modules/ec2
-          - modules/s3
-          - modules/iam-role
-          - modules/rds
-          - modules/alb
-          - modules/ecr
-          - modules/lambda
-          - modules/dynamodb
-          - modules/acm
-          - modules/cloudfront
-          - modules/ecs-fargate
-          - modules/kms
-          - modules/secrets-manager
-          - modules/sqs
-          - modules/sns
-          - modules/route53
-          - modules/elasticache
-          - modules/efs
-          - modules/waf
-          - modules/cloudwatch-alarms
-          - modules/cloudtrail
-          - modules/config
-          - modules/guardduty
-          - modules/security-hub
-          - modules/inspector
-          - modules/backup
-          - modules/account-baseline
-          - modules/log-bucket
-          - modules/ecs-task-roles
-          - modules/ecs-autoscaling
-          - modules/vpc-flow-logs
-          - examples/complete
-          - examples/ecs-cloudfront
-          - examples/soc2-baseline
+        dir: ${{ fromJSON(needs.discover.outputs.dirs) }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
       - name: init
         working-directory: ${{ matrix.dir }}
         run: terraform init -backend=false -input=false
@@ -70,12 +65,33 @@ jobs:
         working-directory: ${{ matrix.dir }}
         run: terraform validate
 
+  test:
+    name: Terraform tests (${{ matrix.dir }})
+    needs: discover
+    if: needs.discover.outputs.test_dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.discover.outputs.test_dirs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
+        with:
+          terraform_version: 1.7.5
+      - name: init
+        working-directory: ${{ matrix.dir }}/..
+        run: terraform init -backend=false -input=false
+      - name: test
+        working-directory: ${{ matrix.dir }}/..
+        run: terraform test -no-color
+
   tflint:
     name: tflint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337  # v6.3.2
       - run: tflint --init
       - run: tflint --recursive --format compact
 
@@ -83,10 +99,11 @@ jobs:
     name: security scan (trivy)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: config
           scan-ref: .
           severity: CRITICAL,HIGH
-          exit-code: "0" # report only; set to "1" to block merges
+          ignore-unfixed: true
+          exit-code: "0"  # Report-only until existing findings are triaged.
