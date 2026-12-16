@@ -19,6 +19,7 @@ Terraform modules we use for the usual AWS stuff. Each folder under `modules/` i
 | [ecs-fargate](modules/ecs-fargate) | Fargate service with task definition, roles, logs, SG and autoscaling |
 | [kms](modules/kms) | KMS key with rotation, alias and a key policy built from admin/user/service inputs |
 | [secrets-manager](modules/secrets-manager) | Secrets Manager secret with optional value, rotation, replicas and resource policy |
+| [ssm-parameters](modules/ssm-parameters) | Systems Manager Parameter Store strings and secure strings, keyed for stable plans |
 | [sqs](modules/sqs) | SQS queue (standard or FIFO) with DLQ, encryption and SNS subscribe permissions |
 | [sns](modules/sns) | SNS topic with locked-down policy, service publishers and subscriptions |
 | [route53](modules/route53) | Public or private hosted zone, or records in an existing zone (alias, weighted, failover) |
@@ -27,6 +28,7 @@ Terraform modules we use for the usual AWS stuff. Each folder under `modules/` i
 | [waf](modules/waf) | WAFv2 web ACL with AWS managed rules, IP block list, rate limit and logging, for ALB or CloudFront |
 | [cloudwatch-alarms](modules/cloudwatch-alarms) | Ready-made alarms for RDS, ALB, ECS, Lambda and SQS plus custom ones, sent to SNS |
 | [cloudwatch-log-group](modules/cloudwatch-log-group) | CloudWatch log group with retention, KMS encryption and destroy protection |
+| [cloudwatch-dashboard](modules/cloudwatch-dashboard) | CloudWatch dashboard from a map of named widget definitions |
 | [eventbridge](modules/eventbridge) | Custom event bus with event or schedule rules and configurable targets |
 | [cloudtrail](modules/cloudtrail) | Multi-region trail with log validation, locked-down encrypted bucket, CloudWatch Logs and CIS security alarms |
 | [config](modules/config) | AWS Config recorder, delivery bucket and a set of SOC2-related managed rules |
