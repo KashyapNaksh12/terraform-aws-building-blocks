@@ -93,7 +93,7 @@ terraform -chdir=modules/ssm-parameters test
 pre-commit install
 ```
 
-CI discovers and validates every module and example, runs plan-only mocked-provider Terraform tests where present, checks formatting and TFLint, and scans the repository with Trivy. Terraform tests need Terraform 1.7 or newer; reusable modules remain compatible with Terraform >= 1.5. Trivy findings are reported without blocking merges until the existing findings are triaged.
+CI discovers and validates every module and example, runs plan-only mocked-provider Terraform tests where present, checks formatting and TFLint, and scans Terraform with Trivy and Checkov. It caches provider plugins and caps validation concurrency to avoid repeatedly downloading the AWS provider and hitting registry rate limits. Actionlint checks workflow syntax. Terraform tests need Terraform 1.7 or newer; reusable modules remain compatible with Terraform >= 1.5. Trivy and Checkov findings are reported without blocking merges until the existing findings are triaged.
 
 To release, tag it and push the tag:
 

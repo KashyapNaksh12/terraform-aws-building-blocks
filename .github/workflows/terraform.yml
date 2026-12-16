@@ -51,13 +51,26 @@ jobs:
     name: validate (${{ matrix.dir }})
     needs: discover
     runs-on: ubuntu-latest
+    env:
+      TF_CLI_CONFIG_FILE: ${{ github.workspace }}/.terraformrc
     strategy:
       fail-fast: false
+      max-parallel: 8
       matrix:
         dir: ${{ fromJSON(needs.discover.outputs.dirs) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
+      - name: Configure provider plugin cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/terraform-plugin-cache"
+          printf 'plugin_cache_dir = "%s/terraform-plugin-cache"\n' \
+            "$RUNNER_TEMP" > "$TF_CLI_CONFIG_FILE"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: ${{ runner.temp }}/terraform-plugin-cache
+          key: ${{ runner.os }}-terraform-${{ hashFiles('**/versions.tf') }}
+          restore-keys: ${{ runner.os }}-terraform-
       - name: init
         working-directory: ${{ matrix.dir }}
         run: terraform init -backend=false -input=false
@@ -70,6 +83,8 @@ jobs:
     needs: discover
     if: needs.discover.outputs.test_dirs != '[]'
     runs-on: ubuntu-latest
+    env:
+      TF_CLI_CONFIG_FILE: ${{ github.workspace }}/.terraformrc
     strategy:
       fail-fast: false
       matrix:
@@ -79,6 +94,16 @@ jobs:
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
         with:
           terraform_version: 1.7.5
+      - name: Configure provider plugin cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/terraform-plugin-cache"
+          printf 'plugin_cache_dir = "%s/terraform-plugin-cache"\n' \
+            "$RUNNER_TEMP" > "$TF_CLI_CONFIG_FILE"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: ${{ runner.temp }}/terraform-plugin-cache
+          key: ${{ runner.os }}-terraform-${{ hashFiles('**/versions.tf') }}
+          restore-keys: ${{ runner.os }}-terraform-
       - name: init
         working-directory: ${{ matrix.dir }}/..
         run: terraform init -backend=false -input=false
